@@ -1,0 +1,36 @@
+name: Profile animations
+
+on:
+  schedule:
+    - cron: "30 20 * * *" # 02:00 IST
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/profile-animations.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Pinned to exact commits because these actions can write to this repo.
+      - uses: abozanona/pacman-contribution-graph@bc7765a57df09cd9ad4fafa082319d91fbc6bd68
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          games: pacman,snake
+      - uses: yoshi389111/github-profile-3d-contrib@7d95e7d4cdc028dd1e1cbd957d65f35efb12ae39 # v0.9.3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          USERNAME: ${{ github.repository_owner }}
+      - name: Publish images to the profile-animations branch
+        env:
+          REMOTE: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}
+        run: |
+          cp profile-3d-contrib/profile-night-rainbow.svg profile-3d-contrib/profile-season-animate.svg dist/
+          cd dist
+          git init -q -b profile-animations
+          git add .
+          git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "Update profile animations"
+          git push -f "$REMOTE" profile-animations
